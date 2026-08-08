@@ -1,0 +1,73 @@
+name: Infinite Canvas compatibility
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 3 * * 1"
+  push:
+    paths:
+      - "config/**"
+      - "scripts/**"
+      - "src/**"
+      - "test/**"
+      - ".github/workflows/upstream-compatibility.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  adapter-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: npm run check:config
+      - run: npm run check:checksums
+
+  upstream-build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        upstream-ref: [v0.15.1, main]
+    steps:
+      - name: Checkout adapter
+        uses: actions/checkout@v4
+        with:
+          path: adapter
+
+      - name: Checkout Infinite Canvas
+        uses: actions/checkout@v4
+        with:
+          repository: basketikun/infinite-canvas
+          ref: ${{ matrix.upstream-ref }}
+          path: upstream
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        working-directory: upstream/web
+        run: bun install --frozen-lockfile
+
+      - name: Record upstream typecheck baseline
+        working-directory: upstream/web
+        run: bun x tsc --noEmit --pretty false > ../../typecheck-before.log 2>&1 || true
+
+      - name: Apply ccgo adapter
+        run: node adapter/scripts/install.mjs upstream
+
+      - name: Verify adapter hooks
+        run: node adapter/scripts/check.mjs upstream
+
+      - name: Ensure adapter adds no type errors
+        working-directory: upstream/web
+        run: |
+          bun x tsc --noEmit --pretty false > ../../typecheck-after.log 2>&1 || true
+          diff -u ../../typecheck-before.log ../../typecheck-after.log
+
+      - name: Build
+        working-directory: upstream/web
+        run: bun run build

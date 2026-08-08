@@ -1,1 +1,4 @@
-f62e60db39a6758f544a956dfae2e26af21beec94ad895ea0037fa09d5d155d3  config/ccgo-兼容infinite-canvas-user-config.json
+7bfdb2ab6b0a02596f2763c73ddfe25ddb82c6e25947e9441318370f2a10d376  config/ccgo-infinite-canvas-user-config.json
+fc34874178c5f67aa5de22165b5c952a4a57161d557ebd0631fbcb9ff2b1a28c  src/ccgo-image-adapter.ts
+f28dc93233010b41fde524bec1be79288fc99c07c14579716e8068871532fea0  src/ccgo-vite-proxy.ts
+941629258ffc3f0645dd7f133d48272ce95e42673d51ddf100343b62452becf5  scripts/install.mjs

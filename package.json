@@ -1,0 +1,17 @@
+{
+  "name": "ccgo-infinite-canvas-adapter",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check:config": "node scripts/check-config.mjs",
+    "check:checksums": "node scripts/checksums.mjs",
+    "update:checksums": "node scripts/checksums.mjs --write",
+    "install:local": "node scripts/install.mjs ../infinite-canvas",
+    "check:local": "node scripts/check.mjs ../infinite-canvas"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

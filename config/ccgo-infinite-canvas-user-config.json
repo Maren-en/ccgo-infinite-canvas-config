@@ -4,14 +4,14 @@
   "exportedAt": "2026-08-08T22:16:27.522Z",
   "config": {
     "channelMode": "local",
-    "baseUrl": "https://www.ccgoai.com/v1",
+    "baseUrl": "https://ccgoai.club/v1",
     "apiKey": "",
     "apiFormat": "openai",
     "channels": [
       {
         "id": "ccgo-adobe",
         "name": "ccgo Adobe",
-        "baseUrl": "https://www.ccgoai.com/v1",
+        "baseUrl": "https://ccgoai.club/v1",
         "apiKey": "",
         "apiFormat": "openai",
         "models": [
@@ -25,7 +25,7 @@
       {
         "id": "ccgo-azure",
         "name": "ccgo Azure",
-        "baseUrl": "https://www.ccgoai.com/v1",
+        "baseUrl": "https://ccgoai.club/v1",
         "apiKey": "",
         "apiFormat": "openai",
         "models": [
@@ -39,7 +39,7 @@
       {
         "id": "ccgo-gemini",
         "name": "ccgo Gemini 香蕉",
-        "baseUrl": "https://www.ccgoai.com/v1",
+        "baseUrl": "https://ccgoai.club/v1",
         "apiKey": "",
         "apiFormat": "openai",
         "models": [

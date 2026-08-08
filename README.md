@@ -1,104 +1,141 @@
-# ccgo × Infinite Canvas 生图兼容配置
+# ccgo Infinite Canvas Adapter
 
-这是供 **ccgo 兼容版 Infinite Canvas** 使用的生图渠道配置，帮助用户快速接入 ccgo 的 Adobe、Azure 和 Gemini 香蕉生图渠道。
+这是一个独立的 ccgo 生图适配层，用于让 [Infinite Canvas](https://github.com/basketikun/infinite-canvas) 接入 ccgo 的 Adobe、Azure 和 Gemini 香蕉渠道。
 
-配置文件为可公开审查的纯 JSON，不包含 API Key、账号、余额或其他用户隐私。用户需要在导入后自行填写自己的 ccgo API Key。
+本仓库**不复制、不长期维护 Infinite Canvas 源码**。安装器只向官方源码增加少量可审查、可撤销的接入点；官方项目更新后，可以重新运行同一个安装器。
 
-> 本项目是第三方兼容配置，不是 Infinite Canvas 官方发布，也不隶属于其原作者。
+## 先用大白话说明
 
-## 下载
+你仍然使用 Infinite Canvas 官方版，不需要下载一套来历不明的改版软件。
 
-- [下载 ccgo 兼容配置](./config/ccgo-兼容infinite-canvas-user-config.json)
+这个仓库只是一份 ccgo 专用适配包。把它安装到官方版以后，Infinite Canvas 才能正确处理 ccgo 的高质量和 4K 生图任务，包括提交任务、等待生成、查询进度和领取图片。
 
-在 GitHub 打开文件后，可点击右上角下载按钮，或进入本仓库的 Releases 下载对应版本。
+用户实际只需要做三件事：
 
-## 重要说明
+1. 下载 Infinite Canvas 官方源码和本适配包；
+2. 运行一次安装命令，再导入仓库提供的配置文件；
+3. 在 Infinite Canvas 页面里填写自己的 ccgo API Key。
 
-此配置需要配合 **ccgo 兼容版 Infinite Canvas** 使用。原版 Infinite Canvas v0.15.1 没有内置 ccgo 所需的同源代理、异步任务轮询和结果领取兼容逻辑，单独导入本 JSON 不能保证正常调用。
+不懂命令也没关系，可以把下面的“交给 AI 安装”整段话发给自己的 AI 编程助手。API Key 不要发给 AI，也不要写进源码或 GitHub。
 
-导入配置会替换 Infinite Canvas 当前的渠道配置与用户偏好。已有配置的用户请先点击 **配置 → 导出配置** 进行备份。
+## 解决的问题
 
-## 支持的渠道
+- 通过 ccgo 异步接口提交耗时较长的 2K、4K 和高质量任务；
+- 自动轮询任务状态并领取图片，避免浏览器或 Cloudflare 同步等待超时；
+- 兼容文生图和参考图编辑；
+- 清理 `response_format` 等不适用于 ccgo 异步接口的参数；
+- 统一 `gpt-image-2` 模型名与工作台质量档位，拦截模型后缀和质量冲突；
+- 只展示当前渠道配置的图片模型，避免把聊天模型全部拉进生图工作台；
+- 为 `https://www.ccgoai.com/v1` 和 `https://ccgoai.club/v1` 提供浏览器同源代理。
 
-| 渠道 | 模型 | 用途 |
-| --- | --- | --- |
-| ccgo Adobe | `gpt-image-2` | 支持低、中、高质量及常用尺寸 |
-| ccgo Azure | `gpt-image-2` | 适合高质量、2K 和 4K 生图 |
-| ccgo Gemini 香蕉 | `gemini-3.1-flash-image` | 小香蕉，速度优先 |
-| ccgo Gemini 香蕉 | `gemini-3-pro-image` | 大香蕉，质量优先 |
+公开配置默认使用无需全局代理的 `https://ccgoai.club/v1`；`.com` 地址继续保留为备用线路。
 
-Adobe 和 Azure 对外均使用模型名 `gpt-image-2`，渠道由对应 API Key 的分组决定。质量档位请在工作台的 **质量** 选项中选择，不要自行添加 `-low`、`-medium` 或 `-high` 模型后缀。
+## 支持的公开渠道
 
-## 使用方法
+| 渠道 | 模型 |
+| --- | --- |
+| ccgo Adobe | `gpt-image-2` |
+| ccgo Azure | `gpt-image-2` |
+| ccgo 小香蕉 | `gemini-3.1-flash-image` |
+| ccgo 大香蕉 | `gemini-3-pro-image` |
 
-1. 安装或打开 ccgo 兼容版 Infinite Canvas。
-2. 下载本仓库中的 `ccgo-兼容infinite-canvas-user-config.json`。
-3. 打开 Infinite Canvas，进入 **配置**。
-4. 老用户先点击 **导出配置** 备份当前设置。
-5. 点击 **导入配置**，选择下载的 JSON 文件。
-6. 分别编辑需要使用的渠道，填写该渠道对应的 ccgo API Key，然后保存。
-7. 进入 **生图工作台**，选择渠道、模型、质量和尺寸后开始生成。
+Adobe 与 Azure 使用不同渠道和不同 API Key，但公开模型名都为 `gpt-image-2`。质量请在 Infinite Canvas 的质量控件中选择，不要自行添加 `-low`、`-medium` 或 `-high` 后缀。
 
-不使用的渠道可以不填写 Key，也可以直接删除。不要把 Adobe、Azure 或 Gemini 分组的 Key 填到错误的渠道中。
+## 全新安装
 
-## 建议首次测试
+需要 Node.js 20+ 和 Bun，并准备好 Infinite Canvas 官方源码。
 
-首次接入建议先使用以下配置验证：
+```bash
+git clone https://github.com/basketikun/infinite-canvas.git
+git clone https://github.com/Maren-en/ccgo-infinite-canvas-adapter.git
 
-- 提示词：`未来主义都市天际线`
-- 张数：1 张
-- 比例：1:1
-- 质量：中
-- 模型：所选渠道对应的公开模型
+node ccgo-infinite-canvas-adapter/scripts/install.mjs ./infinite-canvas
+node ccgo-infinite-canvas-adapter/scripts/check.mjs ./infinite-canvas
 
-确认 1K/中档能够正常生成后，再测试高质量或 4K。高质量和 4K 生成时间可能较长，兼容脚本会自动提交异步任务、轮询状态并领取结果，请勿重复点击生成。
-
-## 常见问题
-
-### 拉取模型时显示很多无关模型
-
-请确认使用的是 ccgo 兼容版。兼容版会在 Adobe、Azure 渠道中只显示 `gpt-image-2`，Gemini 香蕉渠道中只显示两个香蕉模型。
-
-### 提示 `Unknown parameter: 'response_format'`
-
-说明使用了旧版配置。请重新下载本仓库的最新版配置。当前 v3 适配脚本不会向异步生图接口传递该字段。
-
-### 提示读取模型失败
-
-请依次检查：
-
-1. 是否使用 ccgo 兼容版 Infinite Canvas；
-2. 接口地址是否为 `https://www.ccgoai.com/v1` 或受支持的 `https://ccgoai.club/v1`；
-3. API Key 是否有效且具有对应模型权限；
-4. 地址末尾是否只包含一次 `/v1`。
-
-### 同一个 `gpt-image-2` 为什么价格不同
-
-Adobe 和 Azure 的模型名相同，但渠道、质量档位和尺寸会影响计费。请以工作台实际选择的渠道、质量和尺寸为准。
-
-### 配置文件里包含 API Key 吗
-
-不包含。仓库中的三个渠道 Key 均为空。API Key 只由用户在本地导入后自行填写，请勿把填写过 Key 的配置再次上传或转发。
-
-## 文件校验
-
-当前配置文件 SHA-256：
-
-```text
-f62e60db39a6758f544a956dfae2e26af21beec94ad895ea0037fa09d5d155d3  ccgo-兼容infinite-canvas-user-config.json
+cd infinite-canvas/web
+bun install
+bun run dev
 ```
 
-也可以查看仓库根目录的 [`SHA256SUMS`](./SHA256SUMS)。文件版本更新后，校验值会同步更新。
+如果已经下载了 Infinite Canvas，只需把最后一个参数换成它的目录：
 
-## 安全建议
+```bash
+node /path/to/ccgo-infinite-canvas-adapter/scripts/install.mjs /path/to/infinite-canvas
+```
 
-- 仅从本 GitHub 仓库或正式 Release 下载配置；
-- 导入前可以直接打开 JSON 检查内容；
-- 不要向任何人提供自己的 API Key；
-- 不要上传或分享已经填写 API Key 的导出配置；
-- 对配置内容有疑问时，以仓库源码和 Release 校验值为准。
+安装器会先验证全部接入点。发现上游结构变化时会直接停止，不会留下只改了一半的源码。
 
-## 上游项目
+## 交给 AI 安装
 
-Infinite Canvas 原项目：<https://github.com/basketikun/infinite-canvas>
+把下面整段话发给 Codex、Claude Code、Cursor 或其他能够操作本机文件和终端的 AI：
 
+```text
+请帮我给 Infinite Canvas 官方版安装 ccgo Infinite Canvas Adapter。
+
+要求：
+1. 如果本机还没有 Infinite Canvas，请从 https://github.com/basketikun/infinite-canvas 获取官方源码。
+2. 阅读 ccgo 适配仓库的 README.md 和 AGENTS.md，不要下载或合并任何完整改版软件。
+3. 找到 Infinite Canvas 和 ccgo-infinite-canvas-adapter 两个本地目录。
+4. 执行：node <适配包目录>/scripts/install.mjs <Infinite Canvas 目录>
+5. 执行：node <适配包目录>/scripts/check.mjs <Infinite Canvas 目录>
+6. 进入 Infinite Canvas 的 web 目录，按照官方方式执行 bun install 和 bun run build。
+7. 安装器如果提示上游接入点变化，立即停止，不要强行改源码；把 Infinite Canvas 版本和完整错误告诉我。
+8. 不要向我索要 API Key，不要把任何 Key 写入文件、日志、源码或 GitHub。
+9. 完成后只告诉我：安装是否通过、构建是否通过、配置文件的准确路径，以及接下来如何在页面中导入配置。
+
+默认接口使用 https://ccgoai.club/v1；https://www.ccgoai.com/v1 仅作为备用线路。
+```
+
+也可以直接把 [`docs/AI-INSTALL-PROMPT.md`](./docs/AI-INSTALL-PROMPT.md) 发给 AI。
+
+## 导入用户配置
+
+1. 打开 Infinite Canvas 的“配置”页面。
+2. 已有配置的用户先执行“导出配置”备份。
+3. 导入 [`config/ccgo-infinite-canvas-user-config.json`](./config/ccgo-infinite-canvas-user-config.json)。
+4. 分别编辑 Adobe、Azure、Gemini 渠道，填写对应分组的 ccgo API Key。
+5. 保存后进入生图工作台，选择渠道、模型、质量和尺寸。
+
+公开配置不包含 API Key。请勿把已经填写自己 Key 的导出配置上传到 GitHub 或转发给其他人。
+
+Release 下载文件可以使用仓库根目录的 [`SHA256SUMS`](./SHA256SUMS) 校验。
+
+## 跟随官方更新
+
+```bash
+git -C infinite-canvas pull
+git -C ccgo-infinite-canvas-adapter pull
+
+node ccgo-infinite-canvas-adapter/scripts/install.mjs ./infinite-canvas
+node ccgo-infinite-canvas-adapter/scripts/check.mjs ./infinite-canvas
+```
+
+安装器可以重复执行。上游普通更新且接入点未变化时，不需要人工合包；如果关键入口变化，安装器会报出具体位置，由维护者只更新适配层。
+
+仓库的 GitHub Actions 每周会在 Infinite Canvas 已验证版本和 `main` 上自动安装、类型检查并构建。CI 通过代表当前适配层仍可套用，不代表未来所有版本永久兼容。
+
+## 卸载适配层
+
+```bash
+node ccgo-infinite-canvas-adapter/scripts/uninstall.mjs ./infinite-canvas
+```
+
+卸载器会移除 ccgo 源码接入点和代理配置，但会保留用户配置 JSON，避免误删可能填写过的本地信息。
+
+## 文件说明
+
+| 路径 | 作用 |
+| --- | --- |
+| `config/` | 可公开下载的无 Key 用户配置 |
+| `src/ccgo-image-adapter.ts` | 异步提交、轮询、领取和模型过滤逻辑 |
+| `src/ccgo-vite-proxy.ts` | 本地开发与预览代理 |
+| `scripts/install.mjs` | 安全、幂等的一键安装器 |
+| `scripts/uninstall.mjs` | 可撤销卸载器 |
+| `scripts/check.mjs` | 安装结果检查 |
+| `.github/workflows/` | 上游版本自动兼容构建 |
+
+## 维护边界
+
+我们维护的是 ccgo 适配层，不是 Infinite Canvas 产品本身。Infinite Canvas 的画布、界面、数据存储和其他模型能力仍由其上游项目维护。详细边界和升级流程见 [`docs/MAINTENANCE.md`](./docs/MAINTENANCE.md)。
+
+本项目是第三方兼容项目，不是 Infinite Canvas 官方发布，也不隶属于其原作者。
