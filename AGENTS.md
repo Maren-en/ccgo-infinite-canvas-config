@@ -10,7 +10,7 @@ Install and validate this small adapter against an official Infinite Canvas sour
 2. Run `node scripts/install.mjs <target-directory>` from this adapter repository.
 3. Run `node scripts/check.mjs <target-directory>`.
 4. In `<target-directory>/web`, use the package manager documented by Infinite Canvas and run its production build.
-5. Tell the user where `<target-directory>/ccgo-infinite-canvas-user-config.json` was installed.
+5. Verify that a fresh first launch automatically shows the ccgo Adobe, Azure and Gemini channels, then tell the user to enter keys manually in the UI. The root JSON is only a recovery template.
 
 ## Safety rules
 
@@ -22,6 +22,7 @@ Install and validate this small adapter against an official Infinite Canvas sour
 - Keep `.club` as the default endpoint; `.com` is the fallback endpoint.
 - Do not reintroduce `response_format` into ccgo asynchronous image requests.
 - Preserve separate Adobe, Azure and Gemini channels.
+- Never overwrite persisted channels or credentials. Automatic initialization is limited to a fresh store or the untouched official empty default channel.
 
 ## Adapter validation
 

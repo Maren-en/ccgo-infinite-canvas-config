@@ -13,7 +13,7 @@
 用户实际只需要做三件事：
 
 1. 下载 Infinite Canvas 官方源码和本适配包；
-2. 运行一次安装命令，再导入仓库提供的配置文件；
+2. 运行一次安装命令并启动 Infinite Canvas；
 3. 在 Infinite Canvas 页面里填写自己的 ccgo API Key。
 
 不懂命令也没关系，可以把下面的“交给 AI 安装”整段话发给自己的 AI 编程助手。API Key 不要发给 AI，也不要写进源码或 GitHub。
@@ -26,6 +26,7 @@
 - 清理 `response_format` 等不适用于 ccgo 异步接口的参数；
 - 统一 `gpt-image-2` 模型名与工作台质量档位，拦截模型后缀和质量冲突；
 - 只展示当前渠道配置的图片模型，避免把聊天模型全部拉进生图工作台；
+- 首次打开时自动准备 Adobe、Azure 和 Gemini 空 Key 渠道，不再要求新用户手动导入 JSON；
 - 为 `https://www.ccgoai.com/v1` 和 `https://ccgoai.club/v1` 提供浏览器同源代理。
 
 公开配置默认使用无需全局代理的 `https://ccgoai.club/v1`；`.com` 地址继续保留为备用线路。
@@ -81,20 +82,20 @@ node /path/to/ccgo-infinite-canvas-adapter/scripts/install.mjs /path/to/infinite
 6. 进入 Infinite Canvas 的 web 目录，按照官方方式执行 bun install 和 bun run build。
 7. 安装器如果提示上游接入点变化，立即停止，不要强行改源码；把 Infinite Canvas 版本和完整错误告诉我。
 8. 不要向我索要 API Key，不要把任何 Key 写入文件、日志、源码或 GitHub。
-9. 完成后只告诉我：安装是否通过、构建是否通过、配置文件的准确路径，以及接下来如何在页面中导入配置。
+9. 完成后只告诉我：安装是否通过、构建是否通过、首次打开是否已经自动显示 ccgo Adobe、ccgo Azure 和 ccgo Gemini 香蕉，以及接下来如何在页面中填写 Key。
 
 默认接口使用 https://ccgoai.club/v1；https://www.ccgoai.com/v1 仅作为备用线路。
 ```
 
 也可以直接把 [`docs/AI-INSTALL-PROMPT.md`](./docs/AI-INSTALL-PROMPT.md) 发给 AI。
 
-## 导入用户配置
+## 首次打开与旧用户
 
-1. 打开 Infinite Canvas 的“配置”页面。
-2. 已有配置的用户先执行“导出配置”备份。
-3. 导入 [`config/ccgo-infinite-canvas-user-config.json`](./config/ccgo-infinite-canvas-user-config.json)。
-4. 分别编辑 Adobe、Azure、Gemini 渠道，填写对应分组的 ccgo API Key。
-5. 保存后进入生图工作台，选择渠道、模型、质量和尺寸。
+全新安装后，首次打开 Infinite Canvas 会自动显示 `ccgo Adobe`、`ccgo Azure` 和 `ccgo Gemini 香蕉`，不需要手动导入配置文件。分别编辑渠道并填写对应分组的 ccgo API Key，保存后即可进入生图工作台。
+
+安装器只会替换全新或完全未配置的官方默认空渠道。只要用户已经添加过渠道、修改过接口地址或填写过 Key，现有浏览器配置就不会被覆盖。
+
+[`config/ccgo-infinite-canvas-user-config.json`](./config/ccgo-infinite-canvas-user-config.json) 继续作为手动恢复模板和旧版本兼容入口。已有用户需要手动导入时，应先在配置页导出备份。
 
 公开配置不包含 API Key。请勿把已经填写自己 Key 的导出配置上传到 GitHub 或转发给其他人。
 
@@ -128,6 +129,7 @@ node ccgo-infinite-canvas-adapter/scripts/uninstall.mjs ./infinite-canvas
 | --- | --- |
 | `config/` | 可公开下载的无 Key 用户配置 |
 | `src/ccgo-image-adapter.ts` | 异步提交、轮询、领取和模型过滤逻辑 |
+| `src/ccgo-initial-config.ts` | 首次启动自动初始化空 Key 的 ccgo 渠道 |
 | `src/ccgo-vite-proxy.ts` | 本地开发与预览代理 |
 | `scripts/install.mjs` | 安全、幂等的一键安装器 |
 | `scripts/uninstall.mjs` | 可撤销卸载器 |

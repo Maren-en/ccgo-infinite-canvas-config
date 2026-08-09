@@ -12,6 +12,8 @@ const changed = [];
 const paths = {
     imageApi: resolve(targetRoot, "web/src/services/api/image.ts"),
     imageAdapter: resolve(targetRoot, "web/src/services/ccgo-image-adapter.ts"),
+    initialConfig: resolve(targetRoot, "web/src/services/ccgo-initial-config.ts"),
+    configStore: resolve(targetRoot, "web/src/stores/use-config-store.ts"),
     viteConfig: resolve(targetRoot, "web/vite.config.ts"),
     viteProxy: resolve(targetRoot, "web/ccgo-vite-proxy.ts"),
     nginx: resolve(targetRoot, "nginx.conf"),
@@ -81,6 +83,31 @@ function patchImageApi(source) {
     return isCcgoImageBaseUrl(channel.baseUrl) ? filterCcgoFetchedModelNames(channel, models) : models;
 }`;
     return replaceExpected(source, originalFetch, adaptedFetch, 1, "模型列表");
+}
+
+function patchConfigStore(source) {
+    const i18nImport = 'import i18n from "@/i18n";';
+    const initialConfigImport = 'import { createCcgoInitialConfig, shouldInitializeCcgoConfig } from "@/services/ccgo-initial-config"; // ccgo-adapter';
+    if (!source.includes(initialConfigImport)) {
+        if (!source.includes(i18nImport)) throw new Error("use-config-store.ts 的配置导入入口已变化，无法安全安装 ccgo 初始渠道。");
+        source = source.replace(i18nImport, `${i18nImport}\n${initialConfigImport}`);
+    }
+
+    source = replaceExpected(source, "            config: defaultConfig,", "            config: createCcgoInitialConfig(defaultConfig),", 1, "首次配置");
+    const originalMerge = `                const config = { ...defaultConfig, ...persistedConfig };
+                if (!Array.isArray(persistedConfig.channels)) config.channels = [];`;
+    const previousAdapterMerge = `                const baseConfig = { ...defaultConfig, ...persistedConfig };
+                const config = shouldInitializeCcgoConfig(persistedConfig) ? createCcgoInitialConfig(baseConfig) : baseConfig;
+                if (!Array.isArray(persistedConfig.channels)) config.channels = [];`;
+    const adaptedMerge = `                const baseConfig = { ...defaultConfig, ...persistedConfig };
+                const shouldInitializeCcgo = shouldInitializeCcgoConfig(persistedConfig);
+                const config = shouldInitializeCcgo ? createCcgoInitialConfig(baseConfig) : baseConfig;
+                if (!shouldInitializeCcgo && !Array.isArray(persistedConfig.channels)) config.channels = [];`;
+    if (!source.includes(adaptedMerge)) {
+        if (source.includes(previousAdapterMerge)) source = source.replace(previousAdapterMerge, adaptedMerge);
+        else source = replaceExpected(source, originalMerge, adaptedMerge, 1, "持久化配置兼容");
+    }
+    return source;
 }
 
 function patchViteConfig(source) {
@@ -165,16 +192,19 @@ function containsCredentials(source) {
     }
 }
 
-const [imageBefore, viteBefore, nginxBefore, rootVercelBefore, webVercelBefore, imageAdapterNext, viteProxyNext, userConfigNext, imageAdapterBefore, viteProxyBefore, userConfigBefore] = await Promise.all([
+const [imageBefore, configStoreBefore, viteBefore, nginxBefore, rootVercelBefore, webVercelBefore, imageAdapterNext, initialConfigNext, viteProxyNext, userConfigNext, imageAdapterBefore, initialConfigBefore, viteProxyBefore, userConfigBefore] = await Promise.all([
     read(paths.imageApi),
+    read(paths.configStore),
     read(paths.viteConfig),
     read(paths.nginx),
     optionalRead(paths.rootVercel),
     optionalRead(paths.webVercel),
     readFile(resolve(adapterRoot, "src/ccgo-image-adapter.ts"), "utf8"),
+    readFile(resolve(adapterRoot, "src/ccgo-initial-config.ts"), "utf8"),
     readFile(resolve(adapterRoot, "src/ccgo-vite-proxy.ts"), "utf8"),
     readFile(resolve(adapterRoot, "config/ccgo-infinite-canvas-user-config.json"), "utf8"),
     optionalRead(paths.imageAdapter),
+    optionalRead(paths.initialConfig),
     optionalRead(paths.viteProxy),
     optionalRead(paths.userConfig),
 ]);
@@ -183,9 +213,11 @@ const [imageBefore, viteBefore, nginxBefore, rootVercelBefore, webVercelBefore, 
 // installation stops without leaving a partially patched source tree.
 const staged = [
     [paths.imageAdapter, imageAdapterBefore, imageAdapterNext],
+    [paths.initialConfig, initialConfigBefore, initialConfigNext],
     [paths.viteProxy, viteProxyBefore, viteProxyNext],
     [paths.userConfig, userConfigBefore, userConfigBefore !== null && containsCredentials(userConfigBefore) ? userConfigBefore : userConfigNext],
     [paths.imageApi, imageBefore, patchImageApi(imageBefore)],
+    [paths.configStore, configStoreBefore, patchConfigStore(configStoreBefore)],
     [paths.viteConfig, viteBefore, patchViteConfig(viteBefore)],
     [paths.nginx, nginxBefore, patchNginx(nginxBefore)],
 ];
@@ -203,7 +235,7 @@ await writeFile(
             adapterVersion: (await readFile(resolve(adapterRoot, "VERSION"), "utf8")).trim(),
             installedAt: new Date().toISOString(),
             targetVersion: (await readFile(resolve(targetRoot, "VERSION"), "utf8")).trim(),
-            managedFiles: ["web/src/services/ccgo-image-adapter.ts", "web/ccgo-vite-proxy.ts"],
+            managedFiles: ["web/src/services/ccgo-image-adapter.ts", "web/src/services/ccgo-initial-config.ts", "web/ccgo-vite-proxy.ts"],
             userConfig: "ccgo-infinite-canvas-user-config.json",
         },
         null,
@@ -214,4 +246,4 @@ await writeFile(
 console.log(`ccgo 适配包安装完成：${targetRoot}`);
 console.log(changed.length ? `本次更新 ${changed.length} 个文件。` : "当前已经是最新适配状态，无需重复修改。");
 if (userConfigBefore !== null && containsCredentials(userConfigBefore)) console.log("检测到目标目录的用户配置含本地凭据，安装器已保留该文件，未用公开空配置覆盖。");
-console.log("下一步：进入 web 目录安装依赖并构建，然后在 Infinite Canvas 中导入根目录的 ccgo 配置 JSON。");
+console.log("下一步：进入 web 目录安装依赖并构建。首次打开会自动显示空 Key 的 ccgo 渠道，只需在页面中填写自己的 Key。");

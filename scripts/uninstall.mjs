@@ -38,6 +38,20 @@ await update(resolve(targetRoot, "web/src/services/api/image.ts"), (source) => {
     return source;
 });
 
+await update(resolve(targetRoot, "web/src/stores/use-config-store.ts"), (source) =>
+    source
+        .replace('import { createCcgoInitialConfig, shouldInitializeCcgoConfig } from "@/services/ccgo-initial-config"; // ccgo-adapter\n', "")
+        .replace("            config: createCcgoInitialConfig(defaultConfig),", "            config: defaultConfig,")
+        .replace(
+            "                const baseConfig = { ...defaultConfig, ...persistedConfig };\n                const shouldInitializeCcgo = shouldInitializeCcgoConfig(persistedConfig);\n                const config = shouldInitializeCcgo ? createCcgoInitialConfig(baseConfig) : baseConfig;\n                if (!shouldInitializeCcgo && !Array.isArray(persistedConfig.channels)) config.channels = [];",
+            "                const config = { ...defaultConfig, ...persistedConfig };\n                if (!Array.isArray(persistedConfig.channels)) config.channels = [];",
+        )
+        .replace(
+            "                const baseConfig = { ...defaultConfig, ...persistedConfig };\n                const config = shouldInitializeCcgoConfig(persistedConfig) ? createCcgoInitialConfig(baseConfig) : baseConfig;",
+            "                const config = { ...defaultConfig, ...persistedConfig };",
+        ),
+);
+
 await update(resolve(targetRoot, "web/vite.config.ts"), (source) =>
     source
         .replace('import { ccgoProxyPlugin } from "./ccgo-vite-proxy"; // ccgo-adapter\n', "")
@@ -66,6 +80,7 @@ for (const file of ["vercel.json", "web/vercel.json"]) {
 }
 
 await rm(resolve(targetRoot, "web/src/services/ccgo-image-adapter.ts"), { force: true });
+await rm(resolve(targetRoot, "web/src/services/ccgo-initial-config.ts"), { force: true });
 await rm(resolve(targetRoot, "web/ccgo-vite-proxy.ts"), { force: true });
 await rm(resolve(targetRoot, ".ccgo-adapter"), { recursive: true, force: true });
 

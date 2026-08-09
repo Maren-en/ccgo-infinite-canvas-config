@@ -20,6 +20,13 @@ await requireText("web/src/services/api/image.ts", [
     "filterCcgoFetchedModelNames(channel, models)",
 ]);
 await requireText("web/src/services/ccgo-image-adapter.ts", ["ccgo-image-adapter:v3", "/images/generations/async", "/images/edits/async"]);
+await requireText("web/src/services/ccgo-initial-config.ts", ["createCcgoInitialConfig", "shouldInitializeCcgoConfig", "ccgo-adobe", "ccgo-azure", "ccgo-gemini"]);
+await requireText("web/src/stores/use-config-store.ts", [
+    "@/services/ccgo-initial-config",
+    "config: createCcgoInitialConfig(defaultConfig)",
+    "const shouldInitializeCcgo = shouldInitializeCcgoConfig(persistedConfig)",
+    "if (!shouldInitializeCcgo && !Array.isArray(persistedConfig.channels))",
+]);
 await requireText("web/vite.config.ts", ["ccgoProxyPlugin()"]);
 await requireText("web/ccgo-vite-proxy.ts", ["/ccgo-api", "/ccgo-club-api"]);
 await requireText("nginx.conf", ["# ccgo-adapter:start", "proxy_read_timeout 1800s"]);

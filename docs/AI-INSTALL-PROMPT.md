@@ -14,9 +14,9 @@
 6. 进入 Infinite Canvas 的 web 目录，按照官方方式执行 bun install 和 bun run build。
 7. 安装器如果提示上游接入点变化，立即停止，不要强行改源码；把 Infinite Canvas 版本和完整错误告诉我。
 8. 不要向我索要 API Key，不要把任何 Key 写入文件、日志、源码或 GitHub。
-9. 完成后只告诉我：安装是否通过、构建是否通过、配置文件的准确路径，以及接下来如何在页面中导入配置。
+9. 完成后只告诉我：安装是否通过、构建是否通过、首次打开是否已经自动显示 ccgo Adobe、ccgo Azure 和 ccgo Gemini 香蕉，以及接下来如何在页面中填写 Key。
 
 默认接口使用 https://ccgoai.club/v1；https://www.ccgoai.com/v1 仅作为备用线路。
 ```
 
-安装完成后，用户应亲自在 Infinite Canvas 页面中填写 API Key。AI 不需要也不应读取用户的 Key。
+全新安装不需要手动导入 JSON。安装完成后，用户应亲自在 Infinite Canvas 页面中为自动出现的渠道填写 API Key。AI 不需要也不应读取用户的 Key。

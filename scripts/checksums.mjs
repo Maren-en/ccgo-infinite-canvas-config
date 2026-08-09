@@ -9,6 +9,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const files = [
     "config/ccgo-infinite-canvas-user-config.json",
     "src/ccgo-image-adapter.ts",
+    "src/ccgo-initial-config.ts",
     "src/ccgo-vite-proxy.ts",
     "scripts/install.mjs",
 ];
