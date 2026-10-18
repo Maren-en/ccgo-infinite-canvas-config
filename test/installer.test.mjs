@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,14 +8,17 @@ import test from "node:test";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-async function fixture() {
+const originalStoreImport = 'import { buildApiUrl, resolveModelRequestConfig, resolveModelScript, type AiConfig, type ModelChannel } from "@/stores/use-config-store";';
+const currentStoreImport = originalStoreImport.replace("resolveModelScript,", "resolveModelScript, withLocalProxy,");
+
+async function fixture(storeImport = originalStoreImport) {
     const target = await mkdtemp(resolve(tmpdir(), "ccgo-adapter-"));
     await mkdir(resolve(target, "web/src/services/api"), { recursive: true });
     await mkdir(resolve(target, "web/src/stores"), { recursive: true });
     await writeFile(resolve(target, "VERSION"), "v0.15.1\n");
     await writeFile(
         resolve(target, "web/src/services/api/image.ts"),
-        `import { buildApiUrl, resolveModelRequestConfig, resolveModelScript, type AiConfig, type ModelChannel } from "@/stores/use-config-store";
+        `${storeImport}
 
 export async function requestGeneration(config: AiConfig) {
     const requestConfig = resolveModelRequestConfig(config, config.model || config.imageModel);
@@ -123,4 +126,65 @@ test("installer is idempotent and uninstall removes only adapter hooks", async (
 
 test("public config passes the security and model checks", () => {
     execFileSync(process.execPath, [resolve(root, "scripts/check-config.mjs")], { stdio: "pipe" });
+});
+
+test("new upstream imports survive installation, repeated installation and uninstall", async () => {
+    for (const storeImport of [
+        currentStoreImport,
+        `import {
+    type ModelChannel, withLocalProxy, resolveModelScript,
+    type AiConfig, buildApiUrl, resolveModelRequestConfig,
+} from '@/stores/use-config-store';`,
+    ]) {
+        const target = await fixture(storeImport);
+        try {
+            const imagePath = resolve(target, "web/src/services/api/image.ts");
+            const before = await readFile(imagePath, "utf8");
+            execFileSync(process.execPath, [resolve(root, "scripts/install.mjs"), target]);
+            execFileSync(process.execPath, [resolve(root, "scripts/check.mjs"), target]);
+            const installed = await readFile(imagePath, "utf8");
+            assert.ok(installed.includes(storeImport));
+            assert.equal(installed.match(/@\/services\/ccgo-image-adapter/g)?.length, 1);
+            execFileSync(process.execPath, [resolve(root, "scripts/install.mjs"), target]);
+            assert.equal(await readFile(imagePath, "utf8"), installed);
+            execFileSync(process.execPath, [resolve(root, "scripts/uninstall.mjs"), target]);
+            assert.equal(await readFile(imagePath, "utf8"), before);
+        } finally {
+            await rm(target, { recursive: true, force: true });
+        }
+    }
+});
+
+async function snapshot(directory) {
+    const files = {};
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+        const file = resolve(directory, entry.name);
+        files[entry.name] = entry.isDirectory() ? await snapshot(file) : (await readFile(file)).toString("base64");
+    }
+    return files;
+}
+
+test("changed or ambiguous hooks fail before writing any target files", async () => {
+    for (const [storeImport, breakHook] of [
+        [currentStoreImport.replace("resolveModelScript,", ""), false],
+        [currentStoreImport.replace("resolveModelScript,", "resolveModelScript as renamedScript,"), false],
+        [`${currentStoreImport}\nimport { anotherBinding } from "@/stores/use-config-store";`, false],
+        [currentStoreImport, true],
+    ]) {
+        const target = await fixture(storeImport);
+        try {
+            if (breakHook) {
+                const imagePath = resolve(target, "web/src/services/api/image.ts");
+                const image = await readFile(imagePath, "utf8");
+                await writeFile(imagePath, image.replace("const script = resolveModelScript(config, config.model || config.imageModel);", "const script = changedUpstreamHook(config);"));
+            }
+            const before = await snapshot(target);
+            const result = spawnSync(process.execPath, [resolve(root, "scripts/install.mjs"), target], { encoding: "utf8" });
+            assert.equal(result.status, 1);
+            assert.match(result.stderr, breakHook ? /文生图\/改图脚本 接入点状态异常/ : /image.ts 的配置导入入口已变化/);
+            assert.deepEqual(await snapshot(target), before);
+        } finally {
+            await rm(target, { recursive: true, force: true });
+        }
+    }
 });

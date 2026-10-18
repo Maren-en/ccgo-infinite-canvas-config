@@ -8,7 +8,7 @@
 要求：
 1. 如果本机还没有 Infinite Canvas，请从 https://github.com/basketikun/infinite-canvas 获取官方源码。
 2. 阅读 ccgo 适配仓库的 README.md 和 AGENTS.md，不要下载或合并任何完整改版软件。
-3. 找到 Infinite Canvas 和 ccgo-infinite-canvas-adapter 两个本地目录。
+3. 找到 Infinite Canvas 和 ccgo-infinite-canvas-adapter 两个本地目录。适配包须为 v1.0.2 或更新的兼容版本；已有旧适配包时，先检查并保留本地修改，再更新适配包。准备升级画布时，保留原运行实例，在独立目录验证新版。
 4. 执行：node <适配包目录>/scripts/install.mjs <Infinite Canvas 目录>
 5. 执行：node <适配包目录>/scripts/check.mjs <Infinite Canvas 目录>
 6. 进入 Infinite Canvas 的 web 目录，按照官方方式执行 bun install 和 bun run build。

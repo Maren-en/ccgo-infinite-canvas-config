@@ -2,4 +2,4 @@
 fc34874178c5f67aa5de22165b5c952a4a57161d557ebd0631fbcb9ff2b1a28c  src/ccgo-image-adapter.ts
 fdcebd0a5f214bc6f6713d8f557e9edf5455366b9340899c6d89c4259bbe4d2c  src/ccgo-initial-config.ts
 f28dc93233010b41fde524bec1be79288fc99c07c14579716e8068871532fea0  src/ccgo-vite-proxy.ts
-14b31658fa500650c3de05950a8b730ff4b6953dfa34befd282554faa8f97650  scripts/install.mjs
+cdf8910744c9c6dd2561861cdbfd22e68d4100c21cc61b4f62da58ab5592a506  scripts/install.mjs

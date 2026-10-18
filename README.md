@@ -31,6 +31,12 @@
 
 公开配置默认使用无需全局代理的 `https://ccgoai.club/v1`；`.com` 地址继续保留为备用线路。
 
+## 版本兼容
+
+适配包 **v1.0.2** 支持 Infinite Canvas **v0.15.1** 和 **v0.20.0**。它修复了 v0.20.0 安装时的 `image.ts 的配置导入入口已变化` 错误，并保留官方新增的本地代理功能。适配包自身版本与 Infinite Canvas 版本分别管理。
+
+如果之前安装 v1.0.1 时遇到这个错误，请先更新适配包，再对准备升级的 Infinite Canvas 源码目录重新运行安装和检查；安装成功后重新构建画布。此次安装预检失败不会留下部分补丁，无需清空浏览器数据或重新填写已有渠道。正在使用旧版的用户可以先保留原实例，在独立目录验证新版。
+
 ## 支持的公开渠道
 
 | 渠道 | 模型 |
@@ -76,7 +82,7 @@ node /path/to/ccgo-infinite-canvas-adapter/scripts/install.mjs /path/to/infinite
 要求：
 1. 如果本机还没有 Infinite Canvas，请从 https://github.com/basketikun/infinite-canvas 获取官方源码。
 2. 阅读 ccgo 适配仓库的 README.md 和 AGENTS.md，不要下载或合并任何完整改版软件。
-3. 找到 Infinite Canvas 和 ccgo-infinite-canvas-adapter 两个本地目录。
+3. 找到 Infinite Canvas 和 ccgo-infinite-canvas-adapter 两个本地目录。适配包须为 v1.0.2 或更新的兼容版本；已有旧适配包时，先检查并保留本地修改，再更新适配包。准备升级画布时，保留原运行实例，在独立目录验证新版。
 4. 执行：node <适配包目录>/scripts/install.mjs <Infinite Canvas 目录>
 5. 执行：node <适配包目录>/scripts/check.mjs <Infinite Canvas 目录>
 6. 进入 Infinite Canvas 的 web 目录，按照官方方式执行 bun install 和 bun run build。
@@ -113,7 +119,7 @@ node ccgo-infinite-canvas-adapter/scripts/check.mjs ./infinite-canvas
 
 安装器可以重复执行。上游普通更新且接入点未变化时，不需要人工合包；如果关键入口变化，安装器会报出具体位置，由维护者只更新适配层。
 
-仓库的 GitHub Actions 每周会在 Infinite Canvas 已验证版本和 `main` 上自动安装、类型检查并构建。CI 通过代表当前适配层仍可套用，不代表未来所有版本永久兼容。
+仓库的 GitHub Actions 每周会在 Infinite Canvas `v0.15.1`、`v0.20.0` 和 `main` 上自动安装、类型检查并构建；适配包测试覆盖 Node.js 20 和 22。类型检查对比安装前后，要求适配层不新增错误；上游已有类型错误不等于本次适配失败。CI 通过代表当前适配层仍可套用，不代表未来所有版本永久兼容。GitHub 可能因仓库长期无活动暂停定时工作流，维护者需在 Actions 中确认其启用状态；失败时可查看保留的类型检查日志。
 
 ## 卸载适配层
 

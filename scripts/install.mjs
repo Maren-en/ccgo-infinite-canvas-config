@@ -60,10 +60,17 @@ function replaceExpected(source, before, after, expected, label) {
 }
 
 function patchImageApi(source) {
-    const storeImport = 'import { buildApiUrl, resolveModelRequestConfig, resolveModelScript, type AiConfig, type ModelChannel } from "@/stores/use-config-store";';
+    // Preserve upstream additions (for example v0.20.0's withLocalProxy), but
+    // require the bindings used by our hooks and a unique insertion point.
+    const storeImports = [...source.matchAll(/^import\s+\{([^{};]+)\}\s+from\s+(["'])@\/stores\/use-config-store\2;/gm)];
+    const requiredBindings = ["buildApiUrl", "resolveModelRequestConfig", "resolveModelScript", "type AiConfig", "type ModelChannel"];
+    const bindings = storeImports[0]?.[1].split(",").map((binding) => binding.trim().replace(/\s+/g, " ")) || [];
+    if (storeImports.length !== 1 || !requiredBindings.every((binding) => bindings.includes(binding))) {
+        throw new Error("image.ts 的配置导入入口已变化，无法安全安装 ccgo 适配包。");
+    }
+    const storeImport = storeImports[0][0];
     const adapterImport = 'import { filterCcgoFetchedModelNames, isCcgoImageBaseUrl, resolveCcgoImageModelScript, resolveCcgoProxyBaseUrl } from "@/services/ccgo-image-adapter"; // ccgo-adapter';
     if (!source.includes(adapterImport)) {
-        if (!source.includes(storeImport)) throw new Error("image.ts 的配置导入入口已变化，无法安全安装 ccgo 适配包。");
         source = source.replace(storeImport, `${storeImport}\n${adapterImport}`);
     }
 
